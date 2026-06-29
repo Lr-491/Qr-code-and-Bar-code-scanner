@@ -1,37 +1,30 @@
-import { createServer } from "https";
+import { createServer } from "http";
 import { Server } from "socket.io";
-import selfsigned from "selfsigned";
 
-// Génère un certificat auto-signé
-const attrs = [{ name: "commonName", value: "localhost" }];
-const pems = selfsigned.generate(attrs, { days: 365 });
-
-const httpServer = createServer({
-  key: pems.private,
-  cert: pems.cert,
-});
+const httpServer = createServer();
 
 const io = new Server(httpServer, {
   cors: {
     origin: "*",
     methods: ["GET", "POST"],
   },
+  transports: ["websocket"], // ← on force WebSocket pur, pas de polling HTTP
 });
 
 io.on("connection", (socket) => {
   console.log(`Client connecté : ${socket.id}`);
 
   socket.on("new_scan", (data) => {
-    console.log("Nouveau scan reçu :", data);
+    console.log(" Nouveau scan reçu :", data);
     socket.broadcast.emit("scan_received", data);
   });
 
   socket.on("disconnect", () => {
-    console.log(`Client déconnecté : ${socket.id}`);
+    console.log(` Client déconnecté : ${socket.id}`);
   });
 });
 
 const PORT = 3001;
 httpServer.listen(PORT, () => {
-  console.log(`Serveur WebSocket lancé sur le port ${PORT}`);
+  console.log(` Serveur WebSocket lancé sur le port ${PORT}`);
 });
